@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Клёвое Место</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #18181b;
+      line-height: 1.5;
+    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+    header { padding: 20px 0; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .logo { font-weight: 700; font-size: 18px; text-decoration: none; color: #18181b; }
+    .btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      text-decoration: none; border: none; cursor: pointer; font-size: 14px; font-weight: 500;
+    }
+    .btn-dark { background: #182733; color: #fff; }
+    .btn-light { background: #fff; color: #18181b; border: 1px solid #e4e4e7; }
+    .hero { padding: 36px 0 64px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: start; }
+    .badge {
+      display: inline-block; background: #dcfce7; color: #166534;
+      padding: 4px 12px; border-radius: 999px; font-size: 13px; margin-bottom: 14px;
+    }
+    h1 { font-size: 44px; line-height: 1.12; margin-bottom: 14px; }
+    .lead { color: #52525b; margin-bottom: 20px; }
+    .filter-form { display: flex; gap: 10px; margin-bottom: 24px; }
+    .filter-form input {
+      flex: 1; padding: 10px 14px; border-radius: 10px; border: 1px solid #d4d4d8; background: #fff;
+    }
+    .card {
+      background: #fff; border-radius: 20px; padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06); margin-bottom: 18px;
+    }
+    .tag {
+      display: inline-block; background: #dcfce7; color: #15803d;
+      font-size: 12px; padding: 3px 10px; border-radius: 999px; margin: 8px 0;
+    }
+    .report-box { background: #f4f4f5; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 13px; }
+    .form-grid { display: grid; gap: 10px; }
+    .form-grid input, .form-grid select, .form-grid textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d4d4d8; font-family: inherit;
+    }
+    .spots-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding-bottom: 64px; }
+    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+  </style>
+ </head>
+   <body>
+      <header style="padding: 20px 0;">
+    <div class="container" style="display: flex; justify-content: flex-end; gap: 10px; padding-bottom: 0;">
+      <a href="{% url 'reports_list' %}" class="btn btn-light">Все отчёты</a>
+      <a href="{% url 'spot_detail' 1 %}" class="btn btn-dark">Спот</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="badge">Умный гид по рыбалке</span>
+          <h1>Находи лучшие места для клёва и делись уловом</h1>
+          <p class="lead">
+            Вводи свежие отчёты о рыбалке, чтобы другие рыбаки знали, где клюёт. Фильтруй водоёмы по области и локации.</p>
+
+          <form method="get" class="filter-form">
+            <input type="text" name="region" value="{{ region_query }}" placeholder="Область или локация (например, Чуйская)">
+            <button type="submit" class="btn btn-dark">Найти</button>
+            {% if region_query %}
+              <a href="{% url 'home' %}" class="btn btn-light">Сброс</a>
+            {% endif %}
+          </form>
+
+          <div class="card">
+            <h2 style="margin-bottom: 12px;">Добавить свежий отчёт</h2>
+            <form method="post" class="form-grid">
+              {% csrf_token %}
+              <select name="spot_id" required>
+                {% for spot in spots %}
+                  <option value="{{ spot.id }}">{{ spot.name }} ({{ spot.region }})</option>
+                {% empty %}
+                  <option value="">Сначала добавь водоём в /admin/</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="author_name" placeholder="Твоё имя" required>
+              <input type="text" name="fish_name" placeholder="Вид рыбы (например, Сазан)" required>
+              <input type="number" step="0.01" name="weight_kg" placeholder="Вес в кг (например, 2.40)" required>
+              <input type="text" name="bait" placeholder="Наживка (кукуруза, блесна...)">
+              <textarea name="comment" rows="2" placeholder="Как прошёл выезд?"></textarea>
+              <button type="submit" class="btn btn-dark">Опубликовать отчёт</button>
+            </form>
+          </div>
+        </div>
+
+        <div>
+          {% if featured_spot %}
+            <div class="card">
+              <small style="color: #71717a;">ВОДОЁМ В ФОКУСЕ</small>
+              <h3>{{ featured_spot.name }}</h3>
+              <p style="color: #52525b; font-size: 14px;">
+                {{ featured_spot.region }} • {{ featured_spot.distance_km }} км • Рекорд: {{ featured_spot.record_weight_kg }} кг
+              </p>
+              <span class="tag">{{ featured_spot.get_bite_status_display }}</span>
+              <p style="font-size: 14px;">Рыба: {{ featured_spot.fish_species }}</p>
+
+              {% if latest_report %}
+                <div class="report-box">
+                  <small style="color: #71717a;">СВЕЖИЙ ОТЧЁТ</small>
+                  <div><strong>{{ latest_report.author_name }} поймал(а) {{ latest_report.fish_name }} — {{ latest_report.weight_kg }} кг</strong></div>
+                  {% if latest_report.bait %}<div>Наживка: {{ latest_report.bait }}</div>{% endif %}
+                  <p style="margin-top: 4px;">{{ latest_report.comment }}</p>
+                </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="card">
+              <h3>Водоёмов пока нет</h3>
+              <p style="color: #52525b; margin-top: 6px;">Зайди в <a href="/admin/">/admin/</a> и создай первый водоём.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="spots-list">
+      {% for spot in spots %}
+        <div class="card">
+          <h3>{{ spot.name }}</h3>
+          <p style="color: #71717a; font-size: 13px;">{{ spot.region }} • {{ spot.distance_km }} км</p>
+          <span class="tag">{{ spot.get_bite_status_display }}</span>
+          <p style="font-size: 14px;">Рекорд: <strong>{{ spot.record_weight_kg }} кг</strong></p>
+          <p style="font-size: 13px; color: #52525b; margin-top: 4px;">Отчётов: {{ spot.reports.count }}</p>
+        </div>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>
+{% if error_message %}
+  <p style="color: #b91c1c; background: #fee2e2; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 14px;">
+    {{ error_message }}
+  </p>
+{% endif %}
+<input type="number" step="0.01" min="0.01" max="500" name="weight_kg" placeholder="Вес в кг (например, 2.40)" required>

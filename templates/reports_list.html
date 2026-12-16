@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Все отчёты — Клёвое Место{% endblock %}
+
+{% block nav_reports %}btn-dark{% endblock %}
+
+{% block extra_styles %}
+  h1 { font-size: 36px; margin: 18px 0 14px; }
+
+  .quick-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .chip {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    background: #fff;
+    color: #18181b;
+    border: 1px solid #e4e4e7;
+    transition: transform 0.15s ease, background-color 0.18s ease, color 0.18s ease;
+  }
+
+  .chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .chip.active {
+    background: #182733;
+    color: #fff;
+    border-color: #182733;
+  }
+
+  .filter-form { display: flex; gap: 10px; margin-bottom: 22px; }
+  .filter-form input {
+    flex: 1; padding: 10px 14px; border-radius: 10px; border: 1px solid #d4d4d8; background: #fff;
+  }
+  .spot-link { color: #182733; font-weight: 600; text-decoration: none; }
+  .spot-link:hover { text-decoration: underline; }
+{% endblock %}
+
+{% block content %}
+  <h1>Лента уловов</h1>
+
+  <div class="quick-filters">
+    <a href="{% url 'reports_list' %}" class="chip {% if not fish_query %}active{% endif %}">Все</a>
+    <a href="?fish=сазан" class="chip {% if fish_query|lower == 'сазан' %}active{% endif %}">Сазан</a>
+    <a href="?fish=судак" class="chip {% if fish_query|lower == 'судак' %}active{% endif %}">Судак</a>
+    <a href="?fish=форель" class="chip {% if fish_query|lower == 'форель' %}active{% endif %}">Форель</a>
+  </div>
+
+  <form method="get" class="filter-form">
+    <input type="text" name="fish" value="{{ fish_query }}" placeholder="Или введи свой вид рыбы...">
+    <button type="submit" class="btn btn-dark">Найти</button>
+    {% if fish_query %}
+      <a href="{% url 'reports_list' %}" class="btn btn-light">Сброс</a>
+    {% endif %}
+  </form>
+
+  {% for report in reports %}
+    <div class="card">
+      <div style="font-size: 13px; color: #71717a; margin-bottom: 4px;">
+        Водоём: <a href="{% url 'spot_detail' report.spot.id %}" class="spot-link">{{ report.spot.name }}</a> ({{ report.spot.region }})
+      </div>
+      <div style="font-size: 16px;">
+        <strong>{{ report.author_name }}</strong> поймал(а) <strong>{{ report.fish_name }}</strong> — <strong>{{ report.weight_kg }} кг</strong>
+      </div>
+      {% if report.bait %}
+        <div style="font-size: 13px; color: #52525b; margin-top: 4px;">Наживка: {{ report.bait }}</div>
+      {% endif %}
+      {% if report.comment %}
+        <p style="font-size: 14px; margin-top: 6px;">{{ report.comment }}</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="card">Отчётов пока нет.</div>
+  {% endfor %}
+{% endblock %}
